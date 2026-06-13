@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>AirNormies — a touchless Normies suite</title>
+<meta name="description" content="A hands-free arcade & creative suite for the Normies hackathon. Draw, remix real Normies, whack, slice, catch, play RPS, tennis (1P/2P) and a beat machine — all with hand gestures via your webcam. Powered by the official Normies API." />
+<meta name="theme-color" content="#1a1b1c" />
+<meta property="og:title" content="AirNormies — touchless Normies suite" />
+<meta property="og:description" content="Draw and play with the Normies, hands-free. No mouse, no keyboard. Built on the official Normies API." />
+<meta property="og:type" content="website" />
+<meta property="og:image" content="https://api.normies.art/normie/1/image.png" />
+<link rel="icon" href="favicon.png" />
+<link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1 id="title">AirNormies</h1>
+    <span class="sub" id="sub">a touchless suite · no mouse, no keyboard</span>
+    <span class="badge" id="sens">SENS ●●○ NORMAL</span>
+    <div class="status" id="status">Camera off.</div>
+  </header>
+
+  <div class="stage">
+    <div id="screen"></div>
+
+    <div class="cam-wrap pip">
+      <video id="cam" playsinline muted></video>
+      <canvas id="feed"></canvas>
+    </div>
+
+    <div id="startOverlay">
+      <button id="btnStart">▶ Tap to start camera</button>
+      <div class="hint">Start once — the camera stays on across every tool. Point with your index finger and <b>hold</b> over a tile to open it. <b>Pinch thumb+index to draw / act</b>, thumb+middle to erase. Each tool has a <b>Sens</b> tile to tune movement sensitivity. No mouse, no keyboard.</div>
+    </div>
+  </div>
+</div>
+
+<div id="aircursor"><div class="ring"></div></div>
+
+<script type="module">
+import { Engine } from "./engine.js";
+
+const screen = document.getElementById("screen");
+const titleEl = document.getElementById("title");
+const subEl = document.getElementById("sub");
+
+const MAP = {
+  home:"./screens/home.js", paint:"./screens/paint.js", maker:"./screens/maker.js",
+  whack:"./screens/whack.js", slice:"./screens/slice.js", catch:"./screens/catch.js",
+  hockey:"./screens/hockey.js", rps:"./screens/rps.js", tennis:"./screens/tennis.js",
+  keys:"./screens/keys.js", copy:"./screens/copy.js", piano:"./screens/piano.js",
+  drums:"./screens/drums.js"
+};
+const META = {
+  home:["AirNormies","a touchless suite · no mouse, no keyboard"],
+  paint:["Paint","draw a Normie in the air · 69×69"],
+  maker:["Normie Maker","remix real Normies — official API"],
+  whack:["Whack-a-Normie","pinch the Normies before they vanish"],
+  slice:["Normie Slice","swipe fast to slice the Normies"],
+  catch:["Air Catch","move your hand to catch the Normies"],
+  hockey:["Air Hockey","vs CPU · or 2 players"],
+  rps:["Rock Paper Scissors","make the pose · vs CPU"],
+  tennis:["Air Tennis","vs CPU · or 2 players"],
+  keys:["Air Piano","4 octaves — pinch a key to play"],
+  copy:["Copy the Normie","match the facial expression in time"],
+  piano:["Air Theremin","move ⇄ for pitch · ↕ for volume"],
+  drums:["Air Drums","2-hand beat machine — record & replay"]
+};
+
+let active = null, busy = false;
+async function go(name){
+  if(busy) return; busy = true;
+  try{
+    if(active && active.dispose){ try{ active.dispose(); }catch(e){} }
+    Engine.resetDwell();
+    Engine.setSensitivity(1);          // NORMAL baseline; tools may override on mount
+    screen.innerHTML = "";
+    const mod = await import(MAP[name]);
+    active = mod.default({ host:screen, engine:Engine, go, setStatus:t=>Engine.setStatus(t) }) || null;
+    const [t,s] = META[name]; titleEl.textContent = t; subEl.textContent = s;
+    if(Engine.running) screen.querySelectorAll(".tile").forEach(b=>b.disabled=false);
+  } finally { busy = false; }
+}
+window.AirGo = go;
+
+Engine.start({
+  onFrame:(h,dt)=>{ if(active && active.onFrame) active.onFrame(h,dt); },
+  onReady:()=>{ screen.querySelectorAll(".tile").forEach(b=>b.disabled=false); Engine.setStatus("Ready."); },
+  dwellMs:1500
+});
+go("home");
+</script>
+</body>
+</html>

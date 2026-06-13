@@ -1,0 +1,10 @@
+# AirNormies — static site, no build step.
+[build]
+  publish = "."
+  command = ""
+
+# Camera + ES modules need correct MIME + HTTPS (Netlify provides HTTPS).
+[[headers]]
+  for = "/*.js"
+  [headers.values]
+    Content-Type = "text/javascript; charset=utf-8"
